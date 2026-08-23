@@ -1,0 +1,42 @@
+<svg width="800" height="450" viewBox="0 0 800 450" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="800" height="450" fill="#0B0D17"/>
+  
+  <!-- Grid Lines (Subtle) -->
+  <path d="M0 50H800M0 100H800M0 150H800M0 200H800M0 250H800M0 300H800M0 350H800M0 400H800" stroke="#FFFFFF" stroke-opacity="0.03"/>
+  <path d="M50 0V450M100 0V450M150 0V450M200 0V450M250 0V450M300 0V450M350 0V450M400 0V450M450 0V450M500 0V450M550 0V450M600 0V450M650 0V450M700 0V450M750 0V450" stroke="#FFFFFF" stroke-opacity="0.03"/>
+
+  <!-- Connections -->
+  <path d="M400 75 Q 575 75 575 225" stroke="#FFD700" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.4"/>
+  <path d="M575 225 Q 575 375 400 375" stroke="#00FF88" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.4"/>
+  <path d="M400 375 Q 225 375 225 225" stroke="#FF6BFF" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.4"/>
+  <path d="M225 225 Q 225 75 400 75" stroke="#00D4FF" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.4"/>
+
+  <!-- Nodes -->
+  <g>
+    <circle cx="400" cy="75" r="28" fill="#0B0D17" stroke="#00D4FF" stroke-width="2"/>
+    <text x="400" y="81" fill="#00D4FF" font-family="monospace" font-size="18" text-anchor="middle">⚡</text>
+    <text x="400" y="120" fill="#E8EDF5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="600" letter-spacing="0.1em">ACTION</text>
+  </g>
+  
+  <g>
+    <circle cx="575" cy="225" r="28" fill="#0B0D17" stroke="#FFD700" stroke-width="2"/>
+    <text x="575" y="231" fill="#FFD700" font-family="monospace" font-size="18" text-anchor="middle">✨</text>
+    <text x="575" y="270" fill="#E8EDF5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="600" letter-spacing="0.1em">REWARD</text>
+  </g>
+
+  <g>
+    <circle cx="400" cy="375" r="28" fill="#0B0D17" stroke="#00FF88" stroke-width="2"/>
+    <text x="400" y="381" fill="#00FF88" font-family="monospace" font-size="18" text-anchor="middle">📊</text>
+    <text x="400" y="420" fill="#E8EDF5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="600" letter-spacing="0.1em">STATUS</text>
+  </g>
+
+  <g>
+    <circle cx="225" cy="225" r="28" fill="#0B0D17" stroke="#FF6BFF" stroke-width="2"/>
+    <text x="225" y="231" fill="#FF6BFF" font-family="monospace" font-size="18" text-anchor="middle">🔥</text>
+    <text x="225" y="270" fill="#E8EDF5" font-family="sans-serif" font-size="10" text-anchor="middle" font-weight="600" letter-spacing="0.1em">PROPAGATION</text>
+  </g>
+
+  <!-- Center Branding -->
+  <text x="400" y="220" fill="#FFD700" opacity="0.15" font-family="sans-serif" font-size="32" text-anchor="middle" font-weight="900">⟳</text>
+  <text x="400" y="240" fill="#E8EDF5" opacity="0.2" font-family="monospace" font-size="9" text-anchor="middle" letter-spacing="0.3em">WIENER V3.4.1</text>
+</svg>

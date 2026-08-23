@@ -1,1484 +1,163 @@
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cybernetic Feedback Loops · Gamified Referral Mechanics</title>
-  <script src="https://d3js.org/d3.v7.min.js"></script>
-  <style>
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      background: #0b0d17;
-      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-      margin: 0;
-      color: #e8edf5;
-    }
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
-    .app {
-      max-width: 1200px;
-      width: 100%;
-      background: radial-gradient(ellipse at 50% 30%, #141828 0%, #0b0d17 80%);
-      border-radius: 48px;
-      padding: 32px 36px 40px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 215, 0, 0.06);
-      border: 1px solid rgba(255, 215, 0, 0.08);
-      position: relative;
-      overflow: hidden;
-    }
-    .app::before {
-      content: '';
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: radial-gradient(circle at 30% 40%, rgba(255, 215, 0, 0.015) 0%, transparent 60%),
-        radial-gradient(circle at 70% 60%, rgba(0, 212, 255, 0.012) 0%, transparent 50%);
-      pointer-events: none;
-      z-index: 0;
-    }
-    /* ---- header ---- */
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-bottom: 28px;
-      position: relative;
-      z-index: 1;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .header-left h1 {
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(135deg, #ffd700 0%, #ffb347 50%, #ff8c00 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      line-height: 1.2;
-    }
-    .header-left .sub {
-      font-size: 13px;
-      font-weight: 400;
-      color: rgba(255, 255, 255, 0.45);
-      letter-spacing: 0.3px;
-      margin-top: 4px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .header-left .sub .badge {
-      background: rgba(255, 215, 0, 0.12);
-      border: 1px solid rgba(255, 215, 0, 0.15);
-      padding: 2px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #ffd700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-    }
-    .header-right {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    .btn {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: #c8d0e0;
-      padding: 10px 22px;
-      border-radius: 40px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      letter-spacing: 0.2px;
-      font-family: inherit;
-    }
-    .btn:hover {
-      background: rgba(255, 215, 0, 0.08);
-      border-color: rgba(255, 215, 0, 0.2);
-      color: #fff;
-      transform: translateY(-1px);
-      box-shadow: 0 8px 30px rgba(255, 215, 0, 0.06);
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #ffd700, #f5a623);
-      border: none;
-      color: #0b0d17;
-      font-weight: 700;
-      padding: 10px 28px;
-      box-shadow: 0 4px 20px rgba(255, 215, 0, 0.15);
-    }
-    .btn-primary:hover {
-      transform: translateY(-2px) scale(1.02);
-      box-shadow: 0 8px 40px rgba(255, 215, 0, 0.25);
-      background: linear-gradient(135deg, #ffe44d, #f7b733);
-      color: #0b0d17;
-    }
-    .btn-primary:active {
-      transform: scale(0.97);
-    }
-    .btn-outline {
-      border-color: rgba(0, 212, 255, 0.15);
-      color: rgba(0, 212, 255, 0.7);
-    }
-    .btn-outline:hover {
-      border-color: rgba(0, 212, 255, 0.3);
-      color: #00d4ff;
-      background: rgba(0, 212, 255, 0.05);
-    }
-    /* ---- main grid ---- */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1fr 320px;
-      gap: 28px;
-      position: relative;
-      z-index: 1;
-    }
-    @media (max-width: 860px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-        gap: 24px;
-      }
-      .app {
-        padding: 20px 16px 28px;
-        border-radius: 28px;
-      }
-      .header-left h1 {
-        font-size: 22px;
-      }
-    }
-    /* ---- viz card ---- */
-    .viz-card {
-      background: rgba(255, 255, 255, 0.02);
-      border-radius: 28px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      padding: 16px;
-      backdrop-filter: blur(8px);
-      position: relative;
-      overflow: hidden;
-      min-height: 420px;
-    }
-    .viz-card .viz-label {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0 8px 10px 8px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: rgba(255, 255, 255, 0.2);
-    }
-    .viz-card .viz-label .loop-status {
-      color: rgba(255, 215, 0, 0.5);
-      font-size: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .viz-card .viz-label .loop-status .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #ffd700;
-      animation: pulse-dot 1.8s ease-in-out infinite;
-    }
-    @keyframes pulse-dot {
-      0%,
-      100% {
-        opacity: 0.3;
-        transform: scale(0.8);
-      }
-      50% {
-        opacity: 1;
-        transform: scale(1.2);
-      }
-    }
-    #viz-container {
-      width: 100%;
-      height: 400px;
-      position: relative;
-      border-radius: 16px;
-      overflow: hidden;
-      background: radial-gradient(ellipse at center, rgba(20, 28, 50, 0.4) 0%, transparent 70%);
-    }
-    #viz-container svg {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    #confetti-canvas {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 5;
-      border-radius: 16px;
-    }
-    /* ---- side panel ---- */
-    .side-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .panel-card {
-      background: rgba(255, 255, 255, 0.02);
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      padding: 18px 20px 20px;
-      backdrop-filter: blur(8px);
-    }
-    .panel-card .card-title {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: rgba(255, 255, 255, 0.25);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .panel-card .card-title .emoji {
-      font-size: 14px;
-    }
-    /* ---- status bars ---- */
-    .status-bar-group {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .status-bar-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .status-bar-item .bar-header {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.6);
-    }
-    .status-bar-item .bar-header .value {
-      font-weight: 700;
-      color: #fff;
-      font-variant-numeric: tabular-nums;
-    }
-    .status-bar-item .bar-header .value.gold {
-      color: #ffd700;
-    }
-    .status-bar-item .bar-header .value.cyan {
-      color: #00d4ff;
-    }
-    .status-bar-item .bar-header .value.green {
-      color: #00ff88;
-    }
-    .status-bar-item .bar-header .value.magenta {
-      color: #ff6bff;
-    }
-    .bar-track {
-      width: 100%;
-      height: 6px;
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 10px;
-      overflow: hidden;
-      position: relative;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 10px;
-      width: 0%;
-      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-      position: relative;
-    }
-    .bar-fill.gold-fill {
-      background: linear-gradient(90deg, #ffd700, #f5a623);
-      box-shadow: 0 0 12px rgba(255, 215, 0, 0.15);
-    }
-    .bar-fill.cyan-fill {
-      background: linear-gradient(90deg, #00d4ff, #0088cc);
-      box-shadow: 0 0 12px rgba(0, 212, 255, 0.12);
-    }
-    .bar-fill.green-fill {
-      background: linear-gradient(90deg, #00ff88, #00cc6a);
-      box-shadow: 0 0 12px rgba(0, 255, 136, 0.12);
-    }
-    .bar-fill.magenta-fill {
-      background: linear-gradient(90deg, #ff6bff, #cc44dd);
-      box-shadow: 0 0 12px rgba(255, 107, 255, 0.12);
-    }
-    .bar-fill .glow {
-      position: absolute;
-      right: 0;
-      top: 0;
-      bottom: 0;
-      width: 20px;
-      background: rgba(255, 255, 255, 0.15);
-      filter: blur(6px);
-      border-radius: 10px;
-    }
-    /* ---- social flex ---- */
-    .flex-feed {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .flex-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      background: rgba(255, 255, 255, 0.03);
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      transition: all 0.3s ease;
-      cursor: default;
-    }
-    .flex-item:hover {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 215, 0, 0.08);
-    }
-    .flex-item .avatar {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #ffd700, #f5a623);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 15px;
-      color: #0b0d17;
-      flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(255, 215, 0, 0.1);
-    }
-    .flex-item .info {
-      flex: 1;
-      min-width: 0;
-    }
-    .flex-item .info .name {
-      font-size: 13px;
-      font-weight: 600;
-      color: #e8edf5;
-    }
-    .flex-item .info .action {
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.35);
-      margin-top: 1px;
-    }
-    .flex-item .count {
-      font-size: 14px;
-      font-weight: 700;
-      color: #ffd700;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .flex-item .count.pulse {
-      animation: count-pulse 0.5s ease;
-    }
-    @keyframes count-pulse {
-      0% {
-        transform: scale(1);
-      }
-      50% {
-        transform: scale(1.25);
-        color: #fff;
-      }
-      100% {
-        transform: scale(1);
-      }
-    }
-    .flex-prompt {
-      margin-top: 6px;
-      padding: 12px 14px;
-      background: rgba(255, 215, 0, 0.04);
-      border: 1px dashed rgba(255, 215, 0, 0.12);
-      border-radius: 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      color: rgba(255, 215, 0, 0.5);
-      transition: all 0.3s ease;
-    }
-    .flex-prompt .icon {
-      font-size: 18px;
-    }
-    .flex-prompt.active {
-      background: rgba(255, 215, 0, 0.08);
-      border-color: rgba(255, 215, 0, 0.2);
-      color: #ffd700;
-    }
-    .flex-prompt .prompt-text {
-      flex: 1;
-    }
-    .flex-prompt .prompt-btn {
-      background: rgba(255, 215, 0, 0.1);
-      border: 1px solid rgba(255, 215, 0, 0.15);
-      color: #ffd700;
-      padding: 6px 16px;
-      border-radius: 30px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      font-family: inherit;
-    }
-    .flex-prompt .prompt-btn:hover {
-      background: rgba(255, 215, 0, 0.18);
-      border-color: rgba(255, 215, 0, 0.3);
-      transform: scale(1.04);
-    }
-    /* ---- loop log ---- */
-    .loop-log {
-      margin-top: 6px;
-      padding: 8px 0;
-      font-size: 11px;
-      color: rgba(255, 255, 255, 0.2);
-      min-height: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .loop-log .log-entry {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      opacity: 0;
-      animation: log-fade 0.4s ease forwards;
-    }
-    .loop-log .log-entry .tag {
-      font-weight: 600;
-      padding: 0 6px;
-      border-radius: 4px;
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-    }
-    .loop-log .log-entry .tag.gold {
-      color: #ffd700;
-      background: rgba(255, 215, 0, 0.08);
-    }
-    .loop-log .log-entry .tag.cyan {
-      color: #00d4ff;
-      background: rgba(0, 212, 255, 0.08);
-    }
-    .loop-log .log-entry .tag.green {
-      color: #00ff88;
-      background: rgba(0, 255, 136, 0.08);
-    }
-    .loop-log .log-entry .tag.magenta {
-      color: #ff6bff;
-      background: rgba(255, 107, 255, 0.08);
-    }
-    .loop-log .log-entry .msg {
-      color: rgba(255, 255, 255, 0.4);
-    }
-    @keyframes log-fade {
-      to {
-        opacity: 1;
-      }
-    }
-    /* ---- responsive tweaks ---- */
-    @media (max-width: 480px) {
-      .header-left h1 {
-        font-size: 18px;
-      }
-      .btn {
-        padding: 8px 14px;
-        font-size: 12px;
-      }
-      .btn-primary {
-        padding: 8px 18px;
-      }
-      .panel-card {
-        padding: 14px 14px 16px;
-      }
-      #viz-container {
-        height: 300px;
-      }
-      .viz-card {
-        padding: 10px;
-        min-height: 320px;
-      }
-      .flex-item .avatar {
-        width: 28px;
-        height: 28px;
-        font-size: 12px;
-      }
-      .flex-item .info .name {
-        font-size: 12px;
-      }
-    }
-    /* scrollbar */
-    ::-webkit-scrollbar {
-      width: 4px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(255, 215, 0, 0.15);
-      border-radius: 10px;
-    }
-    /* tooltip style for d3 */
-    .node-tooltip {
-      position: absolute;
-      background: rgba(10, 12, 24, 0.92);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 215, 0, 0.12);
-      border-radius: 12px;
-      padding: 8px 14px;
-      font-size: 12px;
-      font-weight: 500;
-      color: #e8edf5;
-      pointer-events: none;
-      z-index: 20;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
-      opacity: 0;
-      transition: opacity 0.2s ease;
-      white-space: nowrap;
-    }
-    .node-tooltip.visible {
-      opacity: 1;
-    }
-    .node-tooltip .tt-label {
-      font-weight: 700;
-      color: #ffd700;
-    }
-    .node-tooltip .tt-desc {
-      color: rgba(255, 255, 255, 0.5);
-      font-size: 11px;
-      margin-top: 2px;
-    }
-
-  </style>
+  <title>Cybernetic Feedback Loops | Wiener's Principles of Viral Mechanics</title>
+  <meta name="description" content="An experimental interaction study exploring the intersection of Norbert Wiener's cybernetic principles and gamified referral systems.">
+  
+  <link rel="stylesheet" href="css/style.css">
+  
+  <!-- Dependency: D3.js for vector visualization -->
+  <script src="https://d3js.org/d3.v7.min.js" defer></script>
+  
+  <!-- Project Scripts -->
+  <script type="module" src="js/main.js" defer></script>
 </head>
 <body>
 
-  <div class="app">
-
-    <!-- header -->
-    <div class="header">
+  <main class="app" role="main">
+    <!-- Header: Institutional/Research Framing -->
+    <header class="header">
       <div class="header-left">
         <h1>⟳ Cybernetic Feedback Loops</h1>
         <div class="sub">
-          <span>Wiener's principles · Gamified referral mechanics</span>
-          <span class="badge">v2.4 · live</span>
+          <span>Wiener's Principles · Viral Mechanics Study</span>
+          <span class="badge" aria-label="Version 3.4.1">v3.4.1 · active</span>
         </div>
       </div>
       <div class="header-right">
-        <button class="btn btn-outline" id="resetBtn">⟲ Reset</button>
-        <button class="btn btn-primary" id="triggerBtn">✦ Trigger Action</button>
+        <button class="btn btn-outline" id="resetBtn" title="Reset system state (R)">⟲ Reset</button>
+        <button class="btn btn-primary" id="triggerBtn" title="Initiate loop cycle (Space)">✦ Trigger Action</button>
       </div>
-    </div>
+    </header>
 
-    <!-- main grid -->
     <div class="main-grid">
-
-      <!-- left: visualization -->
-      <div class="viz-card">
-        <div class="viz-label">
-          <span>⚡ feedback loop · 4-stage cybernetic cycle</span>
-          <span class="loop-status">
-            <span class="dot"></span>
-            <span id="loopStateLabel">idle</span>
+      <!-- Left Column: The Core Loop Visualization -->
+      <section class="viz-card" aria-labelledby="viz-title">
+        <h2 id="viz-title" class="viz-label">
+          <span>⚡ 4-Stage Cybernetic Cycle</span>
+          <span class="loop-status" aria-live="polite">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="loopStateLabel">System Idle</span>
           </span>
-        </div>
+        </h2>
+        
         <div id="viz-container">
-          <svg id="viz-svg" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid meet"></svg>
+          <svg id="viz-svg" viewBox="0 0 600 420" preserveAspectRatio="xMidYMid meet">
+            <title>Feedback Loop Diagram</title>
+            <desc>A circular diagram showing the interaction between User Action, Visual Reward, Status Bar, and Social Flex.</desc>
+          </svg>
           <canvas id="confetti-canvas"></canvas>
         </div>
-        <div class="loop-log" id="loopLog">
-          <div class="log-entry" style="opacity:1;">
-            <span class="tag cyan">system</span>
-            <span class="msg">Feedback loop initialized · awaiting trigger</span>
-          </div>
+
+        <!-- System Output Log -->
+        <div class="loop-log" id="loopLog" aria-live="polite" aria-relevant="additions">
+          <!-- Log entries injected via main.js -->
         </div>
-      </div>
+      </section>
 
-      <!-- right: side panel -->
-      <div class="side-panel">
-
-        <!-- status bars -->
-        <div class="panel-card">
-          <div class="card-title"><span class="emoji">📊</span> Status Bar Ascension</div>
+      <!-- Right Column: Quantitative Metrics & Social Engineering -->
+      <aside class="side-panel">
+        
+        <!-- Metric Ascension Module -->
+        <section class="panel-card" aria-labelledby="metrics-title">
+          <h2 id="metrics-title" class="card-title"><span class="emoji" aria-hidden="true">📊</span> Metric Ascension</h2>
           <div class="status-bar-group">
             <div class="status-bar-item">
               <div class="bar-header">
                 <span>Referral Level</span>
                 <span class="value gold" id="levelValue">1</span>
               </div>
-              <div class="bar-track">
+              <div class="bar-track" role="progressbar" aria-valuenow="10" aria-valuemin="0" aria-valuemax="100">
                 <div class="bar-fill gold-fill" id="levelBar" style="width:10%;">
                   <div class="glow"></div>
                 </div>
               </div>
             </div>
+            
             <div class="status-bar-item">
               <div class="bar-header">
                 <span>Reward Points</span>
                 <span class="value gold" id="pointsValue">0</span>
               </div>
-              <div class="bar-track">
+              <div class="bar-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
                 <div class="bar-fill gold-fill" id="pointsBar" style="width:0%;">
                   <div class="glow"></div>
                 </div>
               </div>
             </div>
+
             <div class="status-bar-item">
               <div class="bar-header">
                 <span>Viral Coefficient</span>
                 <span class="value cyan" id="viralValue">0.0</span>
               </div>
-              <div class="bar-track">
+              <div class="bar-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
                 <div class="bar-fill cyan-fill" id="viralBar" style="width:0%;">
                   <div class="glow"></div>
                 </div>
               </div>
             </div>
+
             <div class="status-bar-item">
               <div class="bar-header">
                 <span>Active Referrals</span>
                 <span class="value green" id="referralsValue">0</span>
               </div>
-              <div class="bar-track">
+              <div class="bar-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
                 <div class="bar-fill green-fill" id="referralsBar" style="width:0%;">
                   <div class="glow"></div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- social flex -->
-        <div class="panel-card">
-          <div class="card-title"><span class="emoji">🔥</span> Social Flex Prompt</div>
+        <!-- Social Engineering / Signal Propagation -->
+        <section class="panel-card" aria-labelledby="social-title">
+          <h2 id="social-title" class="card-title"><span class="emoji" aria-hidden="true">🔥</span> Signal Propagation</h2>
           <div class="flex-feed" id="flexFeed">
             <div class="flex-item">
               <div class="avatar">A</div>
               <div class="info">
-                <div class="name">alex_ · shared your link</div>
-                <div class="action">“Just hit level 3 🎯”</div>
+                <div class="name">alex_ · link shared</div>
+                <div class="action">“Level 3 achieved 🎯”</div>
               </div>
               <div class="count" id="shareCount1">12</div>
             </div>
             <div class="flex-item">
-              <div class="avatar" style="background:linear-gradient(135deg,#00d4ff,#0088cc);">M</div>
+              <div class="avatar" style="background:linear-gradient(135deg,var(--cyan),#0088cc);">M</div>
               <div class="info">
-                <div class="name">maria_ · joined via referral</div>
-                <div class="action">“Golden rewards are real ✨”</div>
+                <div class="name">maria_ · referral join</div>
+                <div class="action">“Rewards stabilized ✨”</div>
               </div>
               <div class="count" id="shareCount2">8</div>
             </div>
             <div class="flex-item">
-              <div class="avatar" style="background:linear-gradient(135deg,#ff6bff,#cc44dd);">K</div>
+              <div class="avatar" style="background:linear-gradient(135deg,var(--magenta),#cc44dd);">K</div>
               <div class="info">
-                <div class="name">kai.w · flexed your status</div>
-                <div class="action">“Level 5? Let's go!”</div>
+                <div class="name">kai.w · status flex</div>
+                <div class="action">“Propagating level 5!”</div>
               </div>
               <div class="count" id="shareCount3">5</div>
             </div>
           </div>
+          
           <div class="flex-prompt" id="flexPrompt">
-            <span class="icon">📢</span>
-            <span class="prompt-text" id="promptText">Share your referral link to trigger the feedback loop</span>
-            <button class="prompt-btn" id="flexPromptBtn">✦ Share Now</button>
+            <span class="icon" aria-hidden="true">📢</span>
+            <span class="prompt-text" id="promptText">Awaiting share signal to close the loop</span>
+            <button class="prompt-btn" id="flexPromptBtn">✦ Propagate</button>
           </div>
-        </div>
+        </section>
 
-      </div>
+      </aside>
     </div>
-
-  </div>
-
-  <script>
-    // ============================================================
-    //  1. WEB AUDIO – golden chime
-    // ============================================================
-    let audioCtx = null;
-
-    function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new(window.AudioContext || window.webkitAudioContext)();
-      }
-    }
-
-    function playGoldenChime() {
-      try {
-        initAudio();
-        const now = audioCtx.currentTime;
-
-        // fundamental
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, now);
-        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.6);
-
-        // harmonic
-        const osc2 = audioCtx.createOscillator();
-        const gain2 = audioCtx.createGain();
-        osc2.type = 'sine';
-        osc2.frequency.setValueAtTime(1320, now + 0.04);
-        osc2.frequency.exponentialRampToValueAtTime(1760, now + 0.12);
-        gain2.gain.setValueAtTime(0.08, now + 0.04);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-        osc2.connect(gain2);
-        gain2.connect(audioCtx.destination);
-        osc2.start(now + 0.04);
-        osc2.stop(now + 0.5);
-
-        // bright shimmer
-        const osc3 = audioCtx.createOscillator();
-        const gain3 = audioCtx.createGain();
-        osc3.type = 'sine';
-        osc3.frequency.setValueAtTime(1760, now + 0.08);
-        osc3.frequency.exponentialRampToValueAtTime(2200, now + 0.16);
-        gain3.gain.setValueAtTime(0.04, now + 0.08);
-        gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc3.connect(gain3);
-        gain3.connect(audioCtx.destination);
-        osc3.start(now + 0.08);
-        osc3.stop(now + 0.4);
-
-      } catch (e) { /* silent fallback */ }
-    }
-
-    // ============================================================
-    //  2. CONFETTI – canvas particle system
-    // ============================================================
-    const confettiCanvas = document.getElementById('confetti-canvas');
-    const ctx = confettiCanvas.getContext('2d');
-    let confettiParticles = [];
-    let confettiFrame = null;
-
-    function resizeConfetti() {
-      const rect = confettiCanvas.parentElement.getBoundingClientRect();
-      confettiCanvas.width = rect.width;
-      confettiCanvas.height = rect.height;
-    }
-    resizeConfetti();
-    window.addEventListener('resize', resizeConfetti);
-
-    class ConfettiParticle {
-      constructor(x, y) {
-        this.x = x;
-        this.y = y;
-        this.size = 4 + Math.random() * 6;
-        this.color = `hsl(${40 + Math.random() * 20}, ${80 + Math.random() * 20}%, ${55 + Math.random() * 30}%)`;
-        this.vx = (Math.random() - 0.5) * 12;
-        this.vy = -8 - Math.random() * 10;
-        this.rotation = Math.random() * Math.PI * 2;
-        this.rotSpeed = (Math.random() - 0.5) * 0.2;
-        this.life = 1;
-        this.decay = 0.005 + Math.random() * 0.008;
-        this.gravity = 0.18 + Math.random() * 0.06;
-        this.shape = Math.random() > 0.5 ? 'rect' : 'circle';
-      }
-
-      update() {
-        this.vy += this.gravity;
-        this.vx *= 0.99;
-        this.x += this.vx;
-        this.y += this.vy;
-        this.rotation += this.rotSpeed;
-        this.life -= this.decay;
-        return this.life > 0;
-      }
-
-      draw(ctx) {
-        const a = Math.max(0, this.life);
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.rotation);
-        ctx.globalAlpha = a;
-        ctx.fillStyle = this.color;
-        if (this.shape === 'rect') {
-          ctx.fillRect(-this.size / 2, -this.size / 4, this.size, this.size / 2);
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
-
-    function burstConfetti(originX, originY, count = 120) {
-      const w = confettiCanvas.width;
-      const h = confettiCanvas.height;
-      const cx = originX * w;
-      const cy = originY * h;
-      for (let i = 0; i < count; i++) {
-        confettiParticles.push(new ConfettiParticle(cx / w, cy / h));
-      }
-      if (!confettiFrame) {
-        confettiFrame = requestAnimationFrame(renderConfetti);
-      }
-    }
-
-    function renderConfetti() {
-      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-      confettiParticles = confettiParticles.filter(p => p.update());
-      confettiParticles.forEach(p => p.draw(ctx));
-      if (confettiParticles.length > 0) {
-        confettiFrame = requestAnimationFrame(renderConfetti);
-      } else {
-        confettiFrame = null;
-        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-      }
-    }
-
-    // ============================================================
-    //  3. D3.js – CYBERNETIC FEEDBACK LOOP
-    // ============================================================
-    const svg = d3.select('#viz-svg');
-    const container = document.getElementById('viz-container');
-    const W = 600,
-      H = 420;
-    const cx = W / 2,
-      cy = H / 2 + 10;
-    const R = 150;
-
-    // ---- node data ----
-    const nodes = [{
-        id: 'action',
-        label: 'User Action',
-        desc: 'Click · share · refer',
-        angle: -Math.PI / 2,
-        color: '#00d4ff',
-        icon: '⚡',
-        glow: 'rgba(0,212,255,0.15)'
-      },
-      {
-        id: 'reward',
-        label: 'Visual Reward',
-        desc: 'Confetti · golden chime',
-        angle: 0,
-        color: '#ffd700',
-        icon: '✨',
-        glow: 'rgba(255,215,0,0.18)'
-      },
-      {
-        id: 'status',
-        label: 'Status Bar',
-        desc: 'Points · level ascend',
-        angle: Math.PI / 2,
-        color: '#00ff88',
-        icon: '📊',
-        glow: 'rgba(0,255,136,0.12)'
-      },
-      {
-        id: 'flex',
-        label: 'Social Flex',
-        desc: 'Share prompt · bragging',
-        angle: Math.PI,
-        color: '#ff6bff',
-        icon: '🔥',
-        glow: 'rgba(255,107,255,0.12)'
-      }
-    ];
-
-    nodes.forEach(n => {
-      n.x = cx + R * Math.cos(n.angle);
-      n.y = cy + R * Math.sin(n.angle);
-    });
-
-    // ---- connection paths (curved) ----
-    const links = [
-      { source: 0, target: 1, label: 'trigger' },
-      { source: 1, target: 2, label: 'reward → status' },
-      { source: 2, target: 3, label: 'status → flex' },
-      { source: 3, target: 0, label: 'flex → action' }
-    ];
-
-    function pathBetween(i, j) {
-      const a = nodes[i],
-        b = nodes[j];
-      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      const dx = b.x - a.x,
-        dy = b.y - a.y;
-      const len = Math.sqrt(dx * dx + dy * dy);
-      const nx = -dy / len,
-        ny = dx / len;
-      const offset = 42;
-      const cp = { x: mid.x + nx * offset, y: mid.y + ny * offset };
-      return `M${a.x},${a.y} Q${cp.x},${cp.y} ${b.x},${b.y}`;
-    }
-
-    // ---- draw links ----
-    const linkGroup = svg.append('g').attr('class', 'links');
-    links.forEach((l, idx) => {
-      const d = pathBetween(l.source, l.target);
-      linkGroup.append('path')
-        .attr('d', d)
-        .attr('fill', 'none')
-        .attr('stroke', 'rgba(255,255,255,0.06)')
-        .attr('stroke-width', 2)
-        .attr('stroke-dasharray', '4 6')
-        .attr('class', `link-path-${idx}`)
-        .attr('data-source', l.source)
-        .attr('data-target', l.target);
-    });
-
-    // ---- animated flow particles along links ----
-    const flowParticles = [];
-    const flowGroup = svg.append('g').attr('class', 'flow-particles');
-
-    function createFlowParticle(linkIdx) {
-      const l = links[linkIdx];
-      const d = pathBetween(l.source, l.target);
-      const pathEl = document.querySelector(`path[data-source="${l.source}"][data-target="${l.target}"]`);
-      if (!pathEl) return null;
-      const len = pathEl.getTotalLength();
-      return {
-        linkIdx,
-        path: d,
-        len,
-        t: Math.random(),
-        speed: 0.002 + Math.random() * 0.003,
-        size: 2.5 + Math.random() * 2,
-        color: d3.interpolateRgb(nodes[l.source].color, nodes[l.target].color)(Math.random())
-      };
-    }
-
-    for (let i = 0; i < 4; i++) {
-      for (let j = 0; j < 6; j++) {
-        const p = createFlowParticle(i);
-        if (p) {
-          p.t = j / 6 + Math.random() * 0.05;
-          flowParticles.push(p);
-        }
-      }
-    }
-
-    function getPointOnPath(pathD, t) {
-      const temp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      temp.setAttribute('d', pathD);
-      const len = temp.getTotalLength();
-      const pt = temp.getPointAtLength(t * len);
-      return { x: pt.x, y: pt.y };
-    }
-
-    function updateFlowParticles() {
-      flowGroup.selectAll('circle').remove();
-      flowParticles.forEach(p => {
-        p.t += p.speed;
-        if (p.t > 1) p.t = 0;
-        const pt = getPointOnPath(p.path, p.t);
-        flowGroup.append('circle')
-          .attr('cx', pt.x)
-          .attr('cy', pt.y)
-          .attr('r', p.size)
-          .attr('fill', p.color)
-          .attr('opacity', 0.6 + 0.4 * Math.sin(p.t * Math.PI))
-          .attr('filter', 'url(#glow)');
-      });
-      requestAnimationFrame(updateFlowParticles);
-    }
-
-    // ---- glow filter ----
-    const defs = svg.append('defs');
-    const filter = defs.append('filter').attr('id', 'glow');
-    filter.append('feGaussianBlur').attr('stdDeviation', '3').attr('result', 'blur');
-    const merge = filter.append('feMerge');
-    merge.append('feMergeNode').attr('in', 'blur');
-    merge.append('feMergeNode').attr('in', 'SourceGraphic');
-
-    // second glow for nodes
-    const filter2 = defs.append('filter').attr('id', 'nodeGlow');
-    filter2.append('feGaussianBlur').attr('stdDeviation', '8').attr('result', 'blur');
-    const m2 = filter2.append('feMerge');
-    m2.append('feMergeNode').attr('in', 'blur');
-    m2.append('feMergeNode').attr('in', 'SourceGraphic');
-
-    // ---- draw nodes ----
-    const nodeGroup = svg.append('g').attr('class', 'nodes');
-
-    nodes.forEach((n, i) => {
-      const g = nodeGroup.append('g')
-        .attr('class', `node-${n.id}`)
-        .attr('data-id', n.id)
-        .style('cursor', 'pointer');
-
-      // outer glow ring
-      g.append('circle')
-        .attr('cx', n.x)
-        .attr('cy', n.y)
-        .attr('r', 32)
-        .attr('fill', n.color)
-        .attr('opacity', 0.04)
-        .attr('filter', 'url(#nodeGlow)');
-
-      // main circle
-      g.append('circle')
-        .attr('cx', n.x)
-        .attr('cy', n.y)
-        .attr('r', 24)
-        .attr('fill', 'rgba(10,12,24,0.7)')
-        .attr('stroke', n.color)
-        .attr('stroke-width', 2.5)
-        .attr('filter', 'url(#glow)')
-        .attr('class', 'node-circle');
-
-      // icon
-      g.append('text')
-        .attr('x', n.x)
-        .attr('y', n.y + 1)
-        .attr('text-anchor', 'middle')
-        .attr('dominant-baseline', 'central')
-        .attr('font-size', '20')
-        .attr('fill', n.color)
-        .attr('class', 'node-icon')
-        .text(n.icon);
-
-      // label
-      const labelY = n.y + 42;
-      g.append('text')
-        .attr('x', n.x)
-        .attr('y', labelY)
-        .attr('text-anchor', 'middle')
-        .attr('font-size', '11')
-        .attr('font-weight', '600')
-        .attr('fill', 'rgba(255,255,255,0.7)')
-        .attr('letter-spacing', '0.3')
-        .attr('class', 'node-label')
-        .text(n.label);
-
-      // small desc
-      g.append('text')
-        .attr('x', n.x)
-        .attr('y', labelY + 16)
-        .attr('text-anchor', 'middle')
-        .attr('font-size', '9')
-        .attr('fill', 'rgba(255,255,255,0.2)')
-        .attr('class', 'node-desc')
-        .text(n.desc);
-
-      // hover
-      g.on('mouseenter', function() {
-        d3.select(this).select('.node-circle')
-          .transition().duration(300)
-          .attr('stroke-width', 4)
-          .attr('r', 27);
-        showTooltip(n, n.x, n.y - 40);
-      }).on('mouseleave', function() {
-        d3.select(this).select('.node-circle')
-          .transition().duration(300)
-          .attr('stroke-width', 2.5)
-          .attr('r', 24);
-        hideTooltip();
-      });
-    });
-
-    // ---- tooltip ----
-    const tooltip = d3.select('body').append('div')
-      .attr('class', 'node-tooltip')
-      .style('position', 'absolute');
-
-    function showTooltip(n, x, y) {
-      tooltip.html(`<div class="tt-label">${n.icon} ${n.label}</div><div class="tt-desc">${n.desc}</div>`)
-        .classed('visible', true)
-        .style('left', (x + 20) + 'px')
-        .style('top', (y - 60) + 'px');
-    }
-
-    function hideTooltip() {
-      tooltip.classed('visible', false);
-    }
-
-    // ---- center emblem ----
-    svg.append('text')
-      .attr('x', cx)
-      .attr('y', cy + 2)
-      .attr('text-anchor', 'middle')
-      .attr('dominant-baseline', 'central')
-      .attr('font-size', '28')
-      .attr('fill', 'rgba(255,215,0,0.08)')
-      .attr('font-weight', '800')
-      .attr('letter-spacing', '2')
-      .text('⟳');
-
-    svg.append('text')
-      .attr('x', cx)
-      .attr('y', cy + 38)
-      .attr('text-anchor', 'middle')
-      .attr('font-size', '8')
-      .attr('fill', 'rgba(255,255,255,0.08)')
-      .attr('letter-spacing', '1.5')
-      .text('FEEDBACK');
-
-    // ---- arrow markers on links ----
-    links.forEach((l, idx) => {
-      const d = pathBetween(l.source, l.target);
-      const temp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      temp.setAttribute('d', d);
-      const len = temp.getTotalLength();
-      const pt = temp.getPointAtLength(len * 0.88);
-      const angle = temp.getPointAtLength(len * 0.87).y < temp.getPointAtLength(len * 0.89).y ? -1 : 1;
-      // approximate angle from path
-      const p1 = temp.getPointAtLength(len * 0.85);
-      const p2 = temp.getPointAtLength(len * 0.92);
-      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
-
-      svg.append('polygon')
-        .attr('points', '-6,-4 6,0 -6,4')
-        .attr('fill', 'rgba(255,215,0,0.12)')
-        .attr('transform', `translate(${pt.x},${pt.y}) rotate(${ang})`)
-        .attr('class', `arrow-${idx}`);
-    });
-
-    // ---- start flow animation ----
-    updateFlowParticles();
-
-    // ============================================================
-    //  4. STATE & TRIGGER LOGIC
-    // ============================================================
-    let state = {
-      level: 1,
-      points: 0,
-      viral: 0,
-      referrals: 0,
-      share1: 12,
-      share2: 8,
-      share3: 5,
-      loopCount: 0,
-      isAnimating: false
-    };
-
-    const maxLevel = 10;
-    const maxPoints = 1000;
-    const maxViral = 5.0;
-    const maxReferrals = 50;
-
-    // DOM refs
-    const levelValue = document.getElementById('levelValue');
-    const pointsValue = document.getElementById('pointsValue');
-    const viralValue = document.getElementById('viralValue');
-    const referralsValue = document.getElementById('referralsValue');
-    const levelBar = document.getElementById('levelBar');
-    const pointsBar = document.getElementById('pointsBar');
-    const viralBar = document.getElementById('viralBar');
-    const referralsBar = document.getElementById('referralsBar');
-    const loopStateLabel = document.getElementById('loopStateLabel');
-    const loopLog = document.getElementById('loopLog');
-    const flexPrompt = document.getElementById('flexPrompt');
-    const promptText = document.getElementById('promptText');
-    const shareCount1 = document.getElementById('shareCount1');
-    const shareCount2 = document.getElementById('shareCount2');
-    const shareCount3 = document.getElementById('shareCount3');
-
-    function addLog(tag, msg, tagClass) {
-      const entry = document.createElement('div');
-      entry.className = 'log-entry';
-      entry.innerHTML =
-        `<span class="tag ${tagClass || 'cyan'}">${tag}</span><span class="msg">${msg}</span>`;
-      loopLog.appendChild(entry);
-      if (loopLog.children.length > 20) {
-        loopLog.removeChild(loopLog.firstChild);
-      }
-      entry.style.opacity = '0';
-      requestAnimationFrame(() => { entry.style.opacity = '1'; });
-    }
-
-    function updateUI(animate = true) {
-      const lvlPct = Math.min(100, (state.level / maxLevel) * 100);
-      const ptsPct = Math.min(100, (state.points / maxPoints) * 100);
-      const virPct = Math.min(100, (state.viral / maxViral) * 100);
-      const refPct = Math.min(100, (state.referrals / maxReferrals) * 100);
-
-      if (animate) {
-        levelBar.style.transition = 'width 0.8s cubic-bezier(0.34,1.56,0.64,1)';
-        pointsBar.style.transition = 'width 0.8s cubic-bezier(0.34,1.56,0.64,1)';
-        viralBar.style.transition = 'width 0.8s cubic-bezier(0.34,1.56,0.64,1)';
-        referralsBar.style.transition = 'width 0.8s cubic-bezier(0.34,1.56,0.64,1)';
-      } else {
-        levelBar.style.transition = 'none';
-        pointsBar.style.transition = 'none';
-        viralBar.style.transition = 'none';
-        referralsBar.style.transition = 'none';
-      }
-
-      levelBar.style.width = lvlPct + '%';
-      pointsBar.style.width = ptsPct + '%';
-      viralBar.style.width = virPct + '%';
-      referralsBar.style.width = refPct + '%';
-
-      levelValue.textContent = state.level;
-      pointsValue.textContent = state.points;
-      viralValue.textContent = state.viral.toFixed(1);
-      referralsValue.textContent = state.referrals;
-
-      shareCount1.textContent = state.share1;
-      shareCount2.textContent = state.share2;
-      shareCount3.textContent = state.share3;
-
-      // pulse counts
-      [shareCount1, shareCount2, shareCount3].forEach(el => {
-        el.classList.remove('pulse');
-        void el.offsetWidth;
-        el.classList.add('pulse');
-      });
-    }
-
-    function triggerLoop() {
-      if (state.isAnimating) return;
-      state.isAnimating = true;
-      loopStateLabel.textContent = '⚡ looping...';
-      loopStateLabel.style.color = '#ffd700';
-
-      // reset prompt
-      flexPrompt.classList.remove('active');
-      promptText.textContent = '✦ Feedback loop in progress...';
-
-      // ---- stage 1: User Action → Visual Reward ----
-      addLog('action', 'User triggered referral action ⚡', 'cyan');
-      playGoldenChime();
-
-      // burst confetti from reward node (angle 0 → right side)
-      const rect = container.getBoundingClientRect();
-      const svgRect = document.getElementById('viz-svg').getBoundingClientRect();
-      const rx = (nodes[1].x / W) * svgRect.width;
-      const ry = (nodes[1].y / H) * svgRect.height;
-      burstConfetti(rx / svgRect.width, ry / svgRect.height, 140);
-
-      addLog('reward', '✨ Visual micro-reward: confetti + golden chime', 'gold');
-
-      // animate reward node
-      d3.select('.node-reward .node-circle')
-        .transition().duration(200)
-        .attr('r', 32)
-        .attr('stroke-width', 4)
-        .transition().duration(400)
-        .attr('r', 24)
-        .attr('stroke-width', 2.5);
-
-      d3.select('.node-reward .node-icon')
-        .transition().duration(150)
-        .attr('font-size', '28')
-        .transition().duration(300)
-        .attr('font-size', '20');
-
-      // ---- stage 2: Visual Reward → Status Bar ----
-      setTimeout(() => {
-        addLog('status', '📊 Status bar ascension triggered', 'green');
-
-        // increment stats
-        state.loopCount++;
-        state.points += 70 + Math.floor(Math.random() * 40);
-        state.level = Math.min(maxLevel, 1 + Math.floor(state.points / 180));
-        state.viral = Math.min(maxViral, state.viral + 0.2 + Math.random() * 0.25);
-        state.referrals = Math.min(maxReferrals, state.referrals + 1 + Math.floor(Math.random() * 2));
-
-        // social flex counts
-        state.share1 += 1 + Math.floor(Math.random() * 2);
-        state.share2 += Math.floor(Math.random() * 2);
-        state.share3 += Math.floor(Math.random() * 2);
-
-        updateUI(true);
-
-        // animate status node
-        d3.select('.node-status .node-circle')
-          .transition().duration(300)
-          .attr('r', 30)
-          .attr('stroke-width', 3.5)
-          .transition().duration(500)
-          .attr('r', 24)
-          .attr('stroke-width', 2.5);
-
-        // ---- stage 3: Status → Social Flex ----
-        setTimeout(() => {
-          addLog('flex', '🔥 Social flex prompt activated — shareable status', 'magenta');
-          flexPrompt.classList.add('active');
-          promptText.textContent = `🔥 You're level ${state.level} · ${state.points} pts · ${state.referrals} referrals — flex it!`;
-
-          d3.select('.node-flex .node-circle')
-            .transition().duration(300)
-            .attr('r', 30)
-            .attr('stroke-width', 3.5)
-            .attr('stroke', '#ffd700')
-            .transition().duration(500)
-            .attr('r', 24)
-            .attr('stroke-width', 2.5)
-            .attr('stroke', '#ff6bff');
-
-          d3.select('.node-flex .node-icon')
-            .transition().duration(200)
-            .attr('font-size', '26')
-            .transition().duration(300)
-            .attr('font-size', '20');
-
-          // ---- stage 4: Social Flex → back to User Action (loop complete) ----
-          setTimeout(() => {
-            addLog('loop', `⟳ Feedback loop #${state.loopCount} complete — cycle stabilized`, 'gold');
-            loopStateLabel.textContent = `⚡ loop #${state.loopCount} · stable`;
-            loopStateLabel.style.color = 'rgba(255,215,0,0.6)';
-
-            d3.select('.node-action .node-circle')
-              .transition().duration(300)
-              .attr('r', 28)
-              .attr('stroke-width', 3)
-              .attr('stroke', '#ffd700')
-              .transition().duration(500)
-              .attr('r', 24)
-              .attr('stroke-width', 2.5)
-              .attr('stroke', '#00d4ff');
-
-            d3.select('.node-action .node-icon')
-              .transition().duration(200)
-              .attr('font-size', '24')
-              .transition().duration(300)
-              .attr('font-size', '20');
-
-            // extra confetti burst for completion
-            const ax = (nodes[0].x / W) * svgRect.width;
-            const ay = (nodes[0].y / H) * svgRect.height;
-            burstConfetti(ax / svgRect.width, ay / svgRect.height, 60);
-
-            setTimeout(() => {
-              state.isAnimating = false;
-              if (state.level >= maxLevel) {
-                loopStateLabel.textContent = '🏆 MAX LEVEL · feedback mastery';
-                loopStateLabel.style.color = '#ffd700';
-                flexPrompt.classList.add('active');
-                promptText.textContent = '🏆 You\'ve mastered the feedback loop! Keep referring.';
-              } else {
-                loopStateLabel.textContent = 'idle · ready for next trigger';
-                loopStateLabel.style.color = 'rgba(255,255,255,0.3)';
-              }
-            }, 400);
-
-          }, 350);
-
-        }, 350);
-
-      }, 400);
-    }
-
-    // ============================================================
-    //  5. EVENT BINDING
-    // ============================================================
-    document.getElementById('triggerBtn').addEventListener('click', () => {
-      triggerLoop();
-    });
-
-    document.getElementById('flexPromptBtn').addEventListener('click', () => {
-      // simulate a share flex
-      state.share1 += 2 + Math.floor(Math.random() * 3);
-      state.share2 += 1 + Math.floor(Math.random() * 2);
-      state.share3 += 1 + Math.floor(Math.random() * 2);
-      state.points += 15 + Math.floor(Math.random() * 20);
-      state.viral = Math.min(maxViral, state.viral + 0.05);
-      state.referrals = Math.min(maxReferrals, state.referrals + 1);
-      state.level = Math.min(maxLevel, 1 + Math.floor(state.points / 180));
-      updateUI(true);
-      addLog('flex', '📢 User shared via social flex prompt 📢', 'gold');
-      playGoldenChime();
-      burstConfetti(0.5, 0.3, 50);
-      flexPrompt.classList.add('active');
-      promptText.textContent = `🔥 ${state.share1 + state.share2 + state.share3} total shares — you're viral!`;
-      setTimeout(() => {
-        if (!state.isAnimating) {
-          flexPrompt.classList.remove('active');
-          promptText.textContent = 'Share your referral link to trigger the feedback loop';
-        }
-      }, 2500);
-    });
-
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      state.level = 1;
-      state.points = 0;
-      state.viral = 0;
-      state.referrals = 0;
-      state.share1 = 12;
-      state.share2 = 8;
-      state.share3 = 5;
-      state.loopCount = 0;
-      state.isAnimating = false;
-      updateUI(false);
-      loopStateLabel.textContent = 'idle · reset';
-      loopStateLabel.style.color = 'rgba(255,255,255,0.3)';
-      flexPrompt.classList.remove('active');
-      promptText.textContent = 'Share your referral link to trigger the feedback loop';
-      loopLog.innerHTML = `
-            <div class="log-entry" style="opacity:1;">
-              <span class="tag cyan">system</span>
-              <span class="msg">Feedback loop reset · all metrics zeroed</span>
-            </div>
-          `;
-      // reset node styles
-      d3.select('.node-action .node-circle').attr('stroke', '#00d4ff').attr('r', 24).attr('stroke-width', 2.5);
-      d3.select('.node-reward .node-circle').attr('stroke', '#ffd700').attr('r', 24).attr('stroke-width', 2.5);
-      d3.select('.node-status .node-circle').attr('stroke', '#00ff88').attr('r', 24).attr('stroke-width', 2.5);
-      d3.select('.node-flex .node-circle').attr('stroke', '#ff6bff').attr('r', 24).attr('stroke-width', 2.5);
-      d3.select('.node-action .node-icon').attr('font-size', '20');
-      d3.select('.node-reward .node-icon').attr('font-size', '20');
-      d3.select('.node-status .node-icon').attr('font-size', '20');
-      d3.select('.node-flex .node-icon').attr('font-size', '20');
-      // clear confetti
-      confettiParticles = [];
-      if (confettiFrame) {
-        cancelAnimationFrame(confettiFrame);
-        confettiFrame = null;
-      }
-      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-    });
-
-    // ---- keyboard shortcut ----
-    document.addEventListener('keydown', (e) => {
-      if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-        triggerLoop();
-      }
-      if (e.key === 'r' || e.key === 'R') {
-        document.getElementById('resetBtn').click();
-      }
-    });
-
-    // ---- initial state ----
-    updateUI(false);
-    addLog('system', 'Feedback loop initialized · awaiting trigger', 'cyan');
-    addLog('info', 'Press SPACE or click "Trigger Action" to start the cybernetic cycle', 'cyan');
-
-    // ---- responsive re-render for confetti ----
-    window.addEventListener('resize', () => {
-      resizeConfetti();
-    });
-
-    // ---- tooltip reposition on scroll/resize ----
-    window.addEventListener('scroll', () => { hideTooltip(); });
-    window.addEventListener('resize', () => { hideTooltip(); });
-
-    console.log('⟳ Cybernetic Feedback Loop ready — trigger with SPACE or click');
-  </script>
+  </main>
+
+  <footer style="margin-top: 40px; text-align: center; font-size: 10px; color: rgba(255,255,255,0.15); letter-spacing: 1px; text-transform: uppercase;">
+    Non-linear interaction study · Based on Cybernetics by N. Wiener (1948)
+  </footer>
 
 </body>
 </html>
